@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Homework Planner - Advanced</title>
+  <style>
+    body {
+      font-family: "Prompt", sans-serif;
+      background: #eef2f7;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #4CAF50;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      font-size: 24px;
+      font-weight: bold;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .container {
+      max-width: 900px;
+      margin: 20px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+    }
+    input, select, button {
+      padding: 10px;
+      margin: 5px 0;
+      width: 100%;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    button {
+      background: #4CAF50;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #45a049;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+    th {
+      background: #4CAF50;
+      color: white;
+    }
+    tr:nth-child(even) {
+      background: #f9f9f9;
+    }
+    .action-btn {
+      padding: 5px 8px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin: 0 2px;
+    }
+    .edit-btn {
+      background: #ffa500;
+      color: white;
+    }
+    .delete-btn {
+      background: #ff4d4d;
+      color: white;
+    }
+    .status-btn {
+      background: #008CBA;
+      color: white;
+    }
+    .filter {
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+  <header>📚 Smart Homework Planner - Advanced</header>
+  <div class="container">
+    <h3>เพิ่มการบ้าน/งาน</h3>
+    <input type="text" id="subject" placeholder="วิชา เช่น คณิตศาสตร์">
+    <input type="text" id="task" placeholder="การบ้าน/งานที่ได้รับ">
+    <input type="date" id="date">
+    <button onclick="addHomework()">➕ เพิ่มการบ้าน</button>
+
+    <div class="filter">
+      <label>กรองตามสถานะ:</label>
+      <select id="statusFilter" onchange="filterStatus()">
+        <option value="all">ทั้งหมด</option>
+        <option value="done">ทำแล้ว</option>
+        <option value="pending">ยังไม่ทำ</option>
+      </select>
+    </div>
+
+    <h3>รายการการบ้าน</h3>
+    <table id="homeworkTable">
+      <thead>
+        <tr>
+          <th>วิชา</th>
+          <th>การบ้าน/งาน</th>
+          <th>วันที่ส่ง</th>
+          <th>สถานะ</th>
+          <th>จัดการ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- ข้อมูลจะเพิ่มตรงนี้ -->
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    // โหลดข้อมูลจาก LocalStorage
+    window.onload = function() {
+      const savedData = JSON.parse(localStorage.getItem("homeworkList")) || [];
+      savedData.forEach(item => addRow(item.subject, item.task, item.date, item.status));
+    };
+
+    function addHomework() {
+      const subject = document.getElementById("subject").value;
+      const task = document.getElementById("task").value;
+      const date = document.getElementById("date").value;
+
+      if (!subject || !task || !date) {
+        alert("กรุณากรอกข้อมูลให้ครบถ้วน");
+        return;
+      }
+
+      addRow(subject, task, date, "pending");
+      saveData();
+
+      document.getElementById("subject").value = "";
+      document.getElementById("task").value = "";
+      document.getElementById("date").value = "";
+    }
+
+    function addRow(subject, task, date, status) {
+      const tableBody = document.querySelector("#homeworkTable tbody");
+      const tr = document.createElement("tr");
+
+      tr.innerHTML = `
+        <td>${subject}</td>
+        <td>${task}</td>
+        <td>${date}</td>
+        <td>${status}</td>
+        <td>
+          <button class="action-btn status-btn">เปลี่ยนสถานะ</button>
+          <button class="action-btn edit-btn">แก้ไข</button>
+          <button class="action-btn delete-btn">ลบ</button>
+        </td>
+      `;
+
+      // เปลี่ยนสถานะ
+      tr.querySelector(".status-btn").onclick = function() {
+        status = (status === "pending") ? "done" : "pending";
+        tr.cells[3].innerText = status;
+        saveData();
+        filterStatus(); // อัปเดตตารางถ้ามีการกรอง
+      };
+
+      // แก้ไข
+      tr.querySelector(".edit-btn").onclick = function() {
+        document.getElementById("subject").value = subject;
+        document.getElementById("task").value = task;
+        document.getElementById("date").value = date;
+        tr.remove();
+        saveData();
+      };
+
+      // ลบ
+      tr.querySelector(".delete-btn").onclick = function() {
+        tr.remove();
+        saveData();
+      };
+
+      tableBody.appendChild(tr);
+    }
+
+    function saveData() {
+      const tableBody = document.querySelector("#homeworkTable tbody");
+      const data = [];
+      tableBody.querySelectorAll("tr").forEach(tr => {
+        const cells = tr.querySelectorAll("td");
+        data.push({
+          subject: cells[0].innerText,
+          task: cells[1].innerText,
+          date: cells[2].innerText,
+          status: cells[3].innerText
+        });
+      });
+      localStorage.setItem("homeworkList", JSON.stringify(data));
+    }
+
+    function filterStatus() {
+      const filter = document.getElementById("statusFilter").value;
+      const rows = document.querySelectorAll("#homeworkTable tbody tr");
+      rows.forEach(row => {
+        const status = row.cells[3].innerText;
+        if (filter === "all" || status === filter) {
+          row.style.display = "";
+        } else {
+          row.style.display = "none";
+        }
+      });
+    }
+  </script>
+</body>
+</html>
